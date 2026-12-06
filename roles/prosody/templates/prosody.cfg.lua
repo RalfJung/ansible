@@ -120,7 +120,7 @@ ssl = {
 	key = "/etc/ssl/private/letsencrypt/live.key";
 	certificate = "/etc/ssl/mycerts/letsencrypt/live.crt";
 	ciphers = "ALL:!EXPORT:!LOW:!MEDIUM:!aNULL:!3DES";
-	dhparam = "/etc/ssl/dh2048.pem";
+	dhparam = "/etc/ssl/dh4096.pem";
 }
 -- support legacy clients
 legacy_ssl_ports = { 5223 }

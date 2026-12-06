@@ -1,8 +1,8 @@
-# dh2048
-- name: create dh2048 file
-  command: openssl dhparam -out /etc/ssl/dh2048.pem 2048
+# DH parameters
+- name: create dh4096 file
+  command: openssl dhparam -out /etc/ssl/dh4096.pem 4096
   args:
-    creates: "/etc/ssl/dh2048.pem"
+    creates: "/etc/ssl/dh4096.pem"
 # lets encrypt tiny
 - name: clone lets-encrypt-tiny
   git:
