@@ -2,14 +2,6 @@
 - name: check minimal system version
   when: not (ansible_distribution == "Debian" and ansible_lsb.major_release|int >= 9)
   command: "false"
-- name: detect if we have backports in the sources.list
-  command: 'fgrep backports /etc/apt/sources.list'
-  register: backports
-  failed_when: backports.rc == 2
-  changed_when: False
-- name: add backports repository
-  when: backports.rc != 0
-  apt_repository: repo='deb http://httpredir.debian.org/debian {{ansible_distribution_release}}-backports main contrib non-free' state=present update_cache=yes
 - name: get rid of packages we do not want
   apt: name=exim4-base,rpcbind,procmail,fetchmail state=absent autoremove=yes
 - name: install some basic tools
