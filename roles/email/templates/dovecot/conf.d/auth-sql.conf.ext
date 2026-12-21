@@ -2,29 +2,79 @@
 #
 # <doc/wiki/AuthDatabase.SQL.txt>
 
-passdb {
-  driver = sql
+sql_driver = mysql
 
-  # Path for SQL configuration file, see example-config/dovecot-sql.conf.ext
-  args = /etc/dovecot/dovecot-sql.conf.ext
+mysql /var/run/mysqld/mysqld.sock {
+  user = vmail
+  password = {{postfix.dovecot.mysql_password}}
+  dbname = vmail
+}
+
+passdb sql {
+  default_password_scheme = SSHA
+
+  # passdb query to retrieve the password. It can return fields:
+  #   password - The user's password. This field must be returned.
+  #   user - user@domain from the database. Needed with case-insensitive lookups.
+  #   username and domain - An alternative way to represent the "user" field.
+  #
+  # The "user" field is often necessary with case-insensitive lookups to avoid
+  # e.g. "name" and "nAme" logins creating two different mail directories. If
+  # your user and domain names are in separate fields, you can return "username"
+  # and "domain" fields instead of "user".
+  #
+  # The query can also return other fields which have a special meaning, see
+  # https://doc.dovecot.org/latest/core/config/auth/passdb.html#extra-fields
+  #
+  # Commonly used available substitutions (see https://doc.dovecot.org/latest/core/settings/variables.html
+  # for full list):
+  #   %{user} = entire user@domain
+  #   %{user|username} = user part of user@domain
+  #   %{user|domain} = domain part of user@domain
+  # 
+  # Note that these can be used only as input to SQL query. If the query outputs
+  # any of these substitutions, they're not touched. Otherwise it would be
+  # difficult to have eg. usernames containing '%' characters.
+  #
+  # Example:
+  #   query = SELECT userid AS user, pw AS password \
+  #     FROM users WHERE userid = '%u' AND active = 'Y'
+  #
+  #  query = \
+  #    SELECT userid as username, domain, password \
+  #    FROM users WHERE userid = '%{user|username}' AND domain = '%{user|domain}'
+
+  query = SELECT username as user, password as password, '/var/vmail/%{user}' as userdb_home \
+      FROM users WHERE username = '%{user}' AND active = '1'
 }
 
 # "prefetch" user database means that the passdb already provided the
 # needed information and there's no need to do a separate userdb lookup.
 # <doc/wiki/UserDatabase.Prefetch.txt>
-userdb {
+userdb prefetch {
   driver = prefetch
 }
 
-userdb {
-  driver = sql
-  args = /etc/dovecot/dovecot-sql.conf.ext
-}
+userdb sql {
+  # userdb query to retrieve the user information. It can return fields:
+  #   uid - System UID (overrides mail_uid setting)
+  #   gid - System GID (overrides mail_gid setting)
+  #   home - Home directory
+  #   mail_driver - Mail driver
+  #   mail_path - Mail storage path
+  #
+  # None of these are strictly required. If you use a single UID and GID, and
+  # home or mail directory fits to a template string, you could use userdb static
+  # instead. For a list of all fields that can be returned, see
+  # Examples:
+  #   query = SELECT home, uid, gid FROM users WHERE userid = '%{user}'
+  #   query = SELECT dir AS home, user AS uid, group AS gid FROM users where userid = '%{user}'
+  #   query = SELECT home, 501 AS uid, 501 AS gid FROM users WHERE userid = '%{user}'
+  #
+  #  query = \
+  #    SELECT home, uid, gid \
+  #    FROM users WHERE userid = '%{user|username}' AND domain = '%{user|domain}'
 
-# If you don't have any user-specific settings, you can avoid the user_query
-# by using userdb static instead of userdb sql, for example:
-# <doc/wiki/UserDatabase.Static.txt>
-#userdb {
-  #driver = static
-  #args = uid=vmail gid=vmail home=/var/vmail/%u
-#}
+  query = SELECT '/var/vmail/%{user}' as home \
+    FROM users WHERE username = '%{user}' AND active = '1'
+}

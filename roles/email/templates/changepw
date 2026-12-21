@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-import os, cgi, MySQLdb, subprocess, time
+import os, sys, urllib.parse, MySQLdb, subprocess, time
 
 # settings
 DB_NAME = 'vmail'
@@ -40,13 +40,13 @@ def change_user_active(name, active):
 # interaction with dbadm pw
 def compare_pw(hash, plain):
    try:
-      subprocess.check_output(["doveadm", "pw", "-t", hash, "-p", plain])
+      subprocess.check_output(["doveadm", "-O", "pw", "-t", hash, "-p", plain])
       return True
    except subprocess.CalledProcessError:
       return False
 
 def gen_hash(plain):
-   return subprocess.check_output(["doveadm", "pw", "-s", "SHA512-CRYPT", "-r", str(64*1024), "-p", plain]).decode('utf-8').strip()
+   return subprocess.check_output(["doveadm", "-O", "pw", "-s", "SHA512-CRYPT", "-r", str(64*1024), "-p", plain]).decode('utf-8').strip()
 
 # the core action
 def act(user, oldpw, newpw1, newpw2):
@@ -54,6 +54,11 @@ def act(user, oldpw, newpw1, newpw2):
       return
    if user is None or oldpw is None or newpw1 is None or newpw2 is None:
       return "<b>Error</b>: You have to fill all the fields."
+   user = user[0]
+   oldpw = oldpw[0]
+   newpw1 = newpw1[0]
+   newpw2 = newpw2[0]
+
    curdata = get_user(user)
    if curdata is None:
       return "<b>Error</b>: User not found."
@@ -86,8 +91,8 @@ print("  <style type='text/css'> th { text-align: right; } </style>")
 print("</head><body>")
 
 # do stuff
-form = cgi.FieldStorage()
-msg = act(form.getfirst('user'), form.getfirst('oldpw'), form.getfirst('newpw1'), form.getfirst('newpw2'))
+form = urllib.parse.parse_qs(sys.stdin.read())
+msg = act(form.get('user'), form.get('oldpw'), form.get('newpw1'), form.get('newpw2'))
 if msg is not None:
    print("<p>{}</p>".format(msg))
 
