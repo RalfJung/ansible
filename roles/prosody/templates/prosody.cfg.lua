@@ -31,64 +31,59 @@ admins = {
 -- For more information see: https://prosody.im/doc/libevent
 --use_libevent = true
 
--- Prosody will always look in its source directory for modules, but
--- this option allows you to specify additional locations where Prosody
--- will look for modules first. For community modules, see https://modules.prosody.im/
-plugin_paths = { "{{ prosody.paths.modules }}" }
-
 -- This is the list of modules Prosody will load on startup.
 -- It looks for mod_modulename.lua in the plugins folder, so make sure that exists too.
 -- Documentation for bundled modules can be found at: https://prosody.im/doc/modules
 modules_enabled = {
 
     -- Generally required
+        "disco"; -- Service discovery
         "roster"; -- Allow users to have a roster. Recommended ;)
         "saslauth"; -- Authentication for clients and servers. Recommended if you want to log in.
         "tls"; -- Add support for secure TLS on c2s/s2s connections
-        "dialback"; -- s2s dialback support
-        "disco"; -- Service discovery
 
     -- Not essential, but recommended
-        "carbons"; -- Keep multiple clients in sync
-        "pep"; -- Enables users to publish their mood, activity, playing music and more
-        "private"; -- Private XML storage (for room bookmarks, etc.)
         "blocklist"; -- Allow users to block communications with other users
-        "vcard"; -- Allow users to set vCards
+        "bookmarks"; -- Synchronise the list of open rooms between clients
+        "carbons"; -- Keep multiple online clients in sync
+        "dialback"; -- Support for verifying remote servers using DNS
+        "limits"; -- Enable bandwidth limiting for XMPP connections
+        "pep"; -- Allow users to store public and private data in their account
+        "private"; -- Legacy account storage mechanism (XEP-0049)
+        "smacks"; -- Stream management and resumption (XEP-0198)
+        "vcard4"; -- User profiles (stored in PEP)
+        "vcard_legacy"; -- Conversion between legacy vCard and PEP Avatar, vcard
 
     -- Nice to have
-        "version"; -- Replies to server version requests
-        "uptime"; -- Report how long server has been running
-        "time"; -- Let others know the time here on this server
+        "account_activity"; -- Record time when an account was last used
+        "cloud_notify"; -- Push notifications for mobile devices
+        "csi_simple"; -- Simple but effective traffic optimizations for mobile devices
+        "invites"; -- Create and manage invites
+        "invites_adhoc"; -- Allow admins/users to create invitations via their client
+        "invites_register"; -- Allows invited users to create accounts
         "ping"; -- Replies to XMPP pings with pongs
         "register"; -- Allow users to register on this server using a client and change passwords
-        "mam"; -- Store messages in an archive and allow users to access it
+        "time"; -- Let others know the time here on this server
+        "uptime"; -- Report how long server has been running
+        "version"; -- Replies to server version requests
+        "mam"; -- Store recent messages to allow multi-device synchronization
+        "turn_external"; -- Provide external STUN/TURN service for e.g. audio/video calls
 
     -- Admin interfaces
         "admin_adhoc"; -- Allows administration via an XMPP client that supports ad-hoc commands
-        --"admin_telnet"; -- Opens telnet console interface on localhost port 5582
-
-        -- HTTP modules
-        --"bosh"; -- Enable BOSH clients, aka "Jabber over HTTP"
-        --"websocket"; -- XMPP over WebSockets
-        --"http_files"; -- Serve static files from a directory over HTTP
 
     -- Other specific functionality
-        --"limits"; -- Enable bandwidth limiting for XMPP connections
-        --"groups"; -- Shared roster support
-        --"server_contact_info"; -- Publish contact information for this service
+        "posix"; -- POSIX functionality, sends server to background, enables syslog, etc.
         "announce"; -- Send announcement to all online users
-        --"welcome"; -- Welcome users who register accounts
-        "watchregistrations"; -- Alert admins of registrations
+        --"groups"; -- Shared roster support
+        --"mimicking"; -- Prevent address spoofing
         --"motd"; -- Send a message to users when they log in
-        --"legacyauth"; -- Legacy authentication. Only used by some old clients and bots.
         --"proxy65"; -- Enables a file transfer proxy service which clients behind NAT can use
-        "external_services"; -- XEP-0215: External Service Discovery
-
-    -- Community modules
-        "smacks"; -- XEP-0198: Stream Management
-        "csi_battery_saver"; -- XEP-0352: Client State Indication
-        "http_upload"; -- XEP-0363: HTTP File Upload
-        "register_web"; -- what it says on the tin
+        --"s2s_bidi"; -- Bi-directional server-to-server (XEP-0288)
+        --"server_contact_info"; -- Publish contact information for this service
+        "tombstones"; -- Prevent registration of deleted accounts
+        "watchregistrations"; -- Alert admins of registrations
+        --"welcome"; -- Welcome users who register accounts
 };
 
 -- These modules are auto-loaded, but should you want
@@ -97,7 +92,6 @@ modules_disabled = {
     -- "offline"; -- Store offline messages
     -- "c2s"; -- Handle client connections
     -- "s2s"; -- Handle server-to-server connections
-    -- "posix"; -- POSIX functionality, sends server to background, enables syslog, etc.
 };
 -- Disable account creation by default, for security
 -- For more information see https://prosody.im/doc/creating_accounts
@@ -210,28 +204,10 @@ log = {
 -- Registration notification
 registration_watchers = admins
 
--- Set up HTTP
-http_default_host = "{{ prosody.host }}"
-
-http_upload_file_size_limit = 5 * 1024 * 1024
-http_upload_expire_after = 60 * 60 * 24 * 7 -- a week in seconds
-http_upload_quota = 50 * 1024 * 1024
-
--- Set up external services
-external_services = {
-    {
-        type = "stun",
-        transport = "udp",
-        host = "{{ prosody.host }}",
-        port = 3478
-    }, {
-        type = "turn",
-        transport = "udp",
-        host = "{{ prosody.host }}",
-        port = 3478,
-        secret = "{{ prosody.turn.secret }}"
-    }
-}
+-- Set up TURN
+turn_external_host = "{{ prosody.host }}"
+turn_external_port = 3478
+turn_external_secret = "{{ prosody.turn.secret }}"
 
 ----------- Virtual hosts -----------
 -- You need to add a VirtualHost entry for each domain you wish Prosody to serve.
@@ -247,8 +223,18 @@ VirtualHost "{{ prosody.host }}"
 ---Set up a MUC (multi-user chat) room server on conference.example.com:
 Component "conference.{{ prosody.host }}" "muc"
 
--- Set up a SOCKS5 bytestream proxy for server-proxied file transfers:
-Component "proxy.{{ prosody.host }}" "proxy65"
+-- Set up HTTP upload
+Component "upload.{{ prosody.host }}" "http_file_share"
+    http_host = "{{ prosody.host }}"
+    http_file_share_size_limit = 8*1024*1024 -- 8 MiB
+    http_file_share_daily_quota = 64*1024*1024 -- 64 MiB per day per user
+    http_file_share_global_quota = 1024*1024*1024 -- 1 GiB total
+    -- Tell Prosody we don't need server-to-server
+    -- connections (s2s), because this service is
+    -- only for local users anyway.
+    modules_disabled = {
+        "s2s";
+    }
 
 ---Set up an external component (default component port is 5347)
 --

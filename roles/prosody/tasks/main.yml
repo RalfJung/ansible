@@ -1,12 +1,6 @@
 # install
 - name: install prosody
   apt: name=prosody,lua-zlib,lua-dbi-sqlite3,coturn state=latest
-- name: fetch prosody modules
-  hg:
-    dest: "{{ prosody.paths.modules }}"
-    repo: 'https://hg.prosody.im/prosody-modules/'
-    version: default
-  notify: prosody
 # configure
 - name: configure prosody
   template:
