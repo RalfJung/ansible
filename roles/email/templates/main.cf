@@ -22,8 +22,7 @@ smtpd_tls_dh1024_param_file = /etc/ssl/dh4096.pem
 smtpd_tls_mandatory_protocols = !SSLv2 !SSLv3
 smtpd_tls_ciphers = low
 smtpd_tls_mandatory_ciphers = high
-# TODO: add X25519MLKEM768, once my server supports it
-smtpd_tls_eecdh_auto_curves = P-384
+smtpd_tls_eecdh_auto_curves = X25519MLKEM768:P-384:X25519:P-256
 {% endif %}
 # TLS client parameters
 smtp_tls_mandatory_protocols = !SSLv2 !SSLv3
