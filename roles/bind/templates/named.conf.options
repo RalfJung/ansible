@@ -8,7 +8,6 @@ options {
 	key-directory "/var/lib/bind/keys";
 
 	recursion no;
-	sig-validity-interval 14;
 
 	auth-nxdomain no;    # conform to RFC1035
 	listen-on { {{ bind.listen }}; 127.0.0.1; };
