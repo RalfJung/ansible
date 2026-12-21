@@ -11,7 +11,7 @@
 - name: create lets-encrypt-tiny crontab entry
   cron:
     name: "lets-encrypt-tiny"
-    hour: "7"
+    hour: "7,19"
     minute: "42"
     job: "/var/lib/letsencrypt/lets-encrypt-tiny/letsencrypt-tiny -c /var/lib/letsencrypt/live.conf -k cron"
 - name: create certcheck crontab entry
