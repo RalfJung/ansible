@@ -84,7 +84,7 @@ _SYSTEMD_UNIT = dovecot.service
 auth: (Error|Warning): auth client \d+ disconnected with \d+ pending requests: (EOF|Connection reset by peer)
 auth: Warning: Event 0x[\da-fA-F]+ leaked \(parent=\(nil\)\): auth-client-connection.c:\d+
 
-_SYSTEMD_UNIT = ssh.service
+SYSLOG_IDENTIFIER = sshd-session
 error: Received disconnect from [\da-fA-F.:]+ port \d+:\d+: .*
 error: maximum authentication attempts exceeded for (invalid user [\w_-]*|[\w_-]+) from [\da-fA-F.:]+ port \d+ ssh2 \[preauth\]
 error: (kex_exchange_identification|send_error|kex_protocol_error|kex protocol error|Bad remote protocol version identification|Protocol major versions differ|beginning MaxStartups throttling).*
